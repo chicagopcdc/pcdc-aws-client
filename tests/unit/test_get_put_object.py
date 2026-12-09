@@ -65,7 +65,7 @@ def test_put_object_posts_contents_as_string(boto_manager):
         bm.put_object("test-bucket", "my-key", 300, {}, contents="hello world")
 
         s3_client.generate_presigned_post.assert_called_once_with(
-            Bucket="test-bucket", Key="my-key", ExpiresIn=30
+            Bucket="test-bucket", Key="my-key", ExpiresIn=300
         )
         mock_post.assert_called_once()
         args, kwargs = mock_post.call_args
