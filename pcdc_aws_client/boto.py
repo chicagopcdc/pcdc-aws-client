@@ -466,7 +466,7 @@ class BotoManager(object):
                 "Can not complete multipart upload for {}. Detail {}".format(key, error)
             )
     
-    def generate_presigned_url_for_uploading_part(bucket, key, uploadId, partNumber, region, expires, credentials=None):
+    def generate_presigned_url_for_uploading_part(self, bucket, key, uploadId, partNumber, region, expires, credentials=None):
         """
         Generate presigned url for uploading object part given uploadId and part number
 
