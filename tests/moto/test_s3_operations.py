@@ -1,6 +1,7 @@
 import json
 import pytest
 from unittest.mock import patch, MagicMock
+from urllib.parse import parse_qs, urlparse
 from pcdc_aws_client.boto import BotoManager
 from botocore.exceptions import ClientError
 from moto import mock_aws
@@ -293,6 +294,30 @@ def test_multipart_upload(boto_manager):
     bm.complete_multipart_upload("test-bucket", key, upload_id, parts, MAX_TRIES=3)
     result = bm.s3_client.get_object(Bucket="test-bucket", Key=key)
     assert result["Body"].read() == part_body
+
+def test_generate_presigned_url_for_uploading_part(boto_manager):
+    bm = boto_manager
+    bm.config = {"aws_access_key_id": "testing", "aws_secret_access_key": "testing"}
+    url = bm.generate_presigned_url_for_uploading_part(
+        "test-bucket", "data/file.txt", "upload-123", 2, "us-east-1", 300
+    )
+    parsed = urlparse(url)
+    query = parse_qs(parsed.query)
+    assert parsed.netloc == "test-bucket.s3.amazonaws.com"
+    assert parsed.path == "/data/file.txt"
+    assert query["uploadId"] == ["upload-123"]
+    assert query["partNumber"] == ["2"]
+    assert query["X-Amz-Expires"] == ["300"]
+    assert query["X-Amz-Credential"][0].startswith("testing/")
+
+def test_generate_presigned_url_for_uploading_part_with_credentials(boto_manager):
+    bm = boto_manager
+    credentials = {"aws_access_key_id": "other", "aws_secret_access_key": "secret"}
+    url = bm.generate_presigned_url_for_uploading_part(
+        "test-bucket", "data/file.txt", "upload-123", 1, "us-east-1", 300, credentials
+    )
+    query = parse_qs(urlparse(url).query)
+    assert query["X-Amz-Credential"][0].startswith("other/")
 
 def test_complete_multipart_upload_raises_on_mismatched_parts(boto_manager):
     bm = boto_manager
